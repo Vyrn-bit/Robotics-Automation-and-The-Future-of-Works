@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Presentation ko</title>
+  <style>
+    :root{
+      --bg:#05060a;
+      --card:#0b0f18;
+      --accent:#00e6ff;
+      --accent2:#b300ff;
+      --glass: rgba(255,255,255,0.03);
+      --glass-2: rgba(255,255,255,0.02);
+      --radius:18px;
+      --shadow: 0 10px 30px rgba(0,0,0,0.6);
+      --mono: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#020305 0%, #071226 60%);font-family:var(--mono);color:#dbe9ff}
+    .stage{
+      height:100vh;display:flex;align-items:center;justify-content:center;padding:30px;position:relative;overflow:hidden;
+    }
+
+    /* presentation card */
+    .card{
+      width:min(1200px,96%);height:min(720px,86%);background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.15));border-radius:24px;padding:22px;box-shadow:var(--shadow);display:grid;grid-template-columns: 1fr 420px;gap:22px;align-items:stretch;backdrop-filter: blur(6px);
+    }
+
+    /* slides area */
+    .slides{
+      position:relative;overflow:hidden;border-radius:16px;background:radial-gradient(circle at 10% 10%, rgba(0,230,255,0.03), transparent 10%), linear-gradient(180deg,#071126 0%, #00060b 100%);box-shadow:inset 0 0 120px rgba(0,0,0,0.6);
+    }
+    .slide{
+      position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:36px;gap:10px;transition:opacity .8s ease, transform .9s cubic-bezier(.2,.9,.1,1);opacity:0;transform:scale(.98);pointer-events:none;
+    }
+    .slide.visible{opacity:1;transform:scale(1);pointer-events:auto}
+
+    .slide .media{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;filter:brightness(.45) saturate(1.1);}
+    .slide .overlay{position:relative;z-index:1}
+
+    .content{
+      max-width:760px;background:linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));padding:20px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);
+      box-shadow: 0 6px 24px rgba(0,0,0,0.45);
+      backdrop-filter: blur(6px);
+    }
+    h1{margin:0;font-size:28px;letter-spacing:0.6px;color:var(--accent)}
+    p.lead{margin:6px 0 12px;color:#cfeeff;opacity:.95}
+    ul{margin:0 0 0 18px;padding:0}
+    li{margin:6px 0}
+
+    /* right panel */
+    .panel{padding:18px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.03));border:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;gap:14px}
+    .panel h3{margin:0;font-size:16px;color:var(--accent2)}
+    .notes{flex:1;overflow:auto;padding:10px;border-radius:8px;background:linear-gradient(180deg, rgba(0,0,0,0.12), rgba(255,255,255,0.01));font-size:14px}
+
+    /* nav */
+    .controls{display:flex;gap:8px;align-items:center}
+    .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px;border-radius:10px;cursor:pointer;color:inherit;font-weight:600;backdrop-filter: blur(4px)}
+    .btn:hover{transform:translateY(-2px)}
+
+    .dots{display:flex;gap:8px}
+    .dot{width:12px;height:12px;border-radius:50%;background:transparent;border:1px solid rgba(255,255,255,0.06);cursor:pointer}
+    .dot.active{background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 6px 18px rgba(179,0,255,0.08)}
+
+    /* morph shapes overlay */
+    .morph-layer{position:absolute;inset:0;z-index:2;pointer-events:none}
+    .morph{
+      position:absolute;inset:-20%;transition:clip-path 900ms cubic-bezier(.2,.9,.1,1), opacity 600ms;opacity:1;background:linear-gradient(120deg, rgba(0,230,255,0.08), rgba(179,0,255,0.08));mix-blend-mode:screen;filter:blur(6px);
+    }
+    /* several clip-paths to morph between */
+    .shape-a{clip-path:polygon(0% 10%,15% 0%,45% 5%,70% 20%,100% 10%,100% 100%,0% 100%)}
+    .shape-b{clip-path:polygon(0% 0%,35% 5%,70% 0%,85% 15%,100% 30%,100% 100%,0% 100%)}
+    .shape-c{clip-path:polygon(0% 20%,20% 10%,40% 25%,60% 15%,80% 30%,100% 20%,100% 100%,0% 100%)}
+    .shape-d{clip-path:polygon(0% 8%,20% 6%,46% 2%,66% 12%,88% 6%,100% 10%,100% 100%,0% 100%)}
+
+    /* small visual touches */
+    .logo{display:flex;gap:10px;align-items:center}
+    .logo .badge{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#021020;font-weight:700}
+    .meta{display:flex;gap:8px;align-items:center}
+
+    /* responsive */
+    @media (max-width:980px){.card{grid-template-columns:1fr;grid-template-rows:auto 260px}.panel{order:2}}
+
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="card" id="presentation">
+      <div class="slides" id="slides">
+
+        <!-- morph layer (animated by JS by swapping classes) -->
+        <div class="morph-layer" id="morphLayer">
+          <div class="morph shape-a" id="morph"></div>
+        </div>
+
+        <!-- introduction slide -->
+        <section class="slide visible" data-index="0" id="slide-intro">
+          <div class="media" style="background-image:url('Image1.jpg')" aria-hidden="true"></div>
+          <div class="overlay">
+            <div class="content">
+              <div class="logo">
+                <div class="badge">I</div>
+                <div>
+                  <div style="font-size:12px;opacity:.8">Introduction</div>
+                  <h1>Robotics, Automation & The Future of Work</h1>
+                </div>
+              </div>
+              <p class="lead">Robotics and automation are transforming how industries operate—boosting efficiency, accuracy, and productivity.</p>
+              <ul>
+                <li>Expanding roles in manufacturing, healthcare, and education</li>
+                <li>Shaping the future of jobs through automation</li>
+                <li>Creating demand for Industry 4.0 skills</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- slide 0 -->
+        <section class="slide visible" data-index="0" id="slide-0">
+          <div class="media" style="background-image:url('Image2.webp')" aria-hidden="true"></div>
+          <div class="overlay">
+            <div class="content">
+              <div class="logo">
+                <div class="badge">R</div>
+                <div>
+                  <div style="font-size:12px;opacity:.8">Robotics & Automation</div>
+                  <h1>Robotics in Manufacturing</h1>
+                </div>
+              </div>
+              <p class="lead">Robots speed up production and perform repetitive tasks with precision.</p>
+              <ul>
+                <li>Robotic arms for welding and assembly</li>
+                <li>24/7 operation and quality control</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- slide 1 -->
+        <section class="slide" data-index="1" id="slide-1">
+          <div class="media" style="background-image:url('IMAGE3.jpg')" aria-hidden="true"></div>
+          <div class="overlay">
+            <div class="content">
+              <div class="logo">
+                <div class="badge">H</div>
+                <div>
+                  <div style="font-size:12px;opacity:.8">Healthcare</div>
+                  <h1>Robots in Healthcare</h1>
+                </div>
+              </div>
+              <p class="lead">Precision tools and logistics helpers improve patient outcomes.</p>
+              <ul>
+                <li>Surgical robots (minimally invasive)</li>
+                <li>Delivery & disinfection robots in hospitals</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- slide 2 -->
+        <section class="slide" data-index="2" id="slide-2">
+          <div class="media" style="background-image:url('IMAGE4.jpg')" aria-hidden="true"></div>
+          <div class="overlay">
+            <div class="content">
+              <div class="logo">
+                <div class="badge">E</div>
+                <div>
+                  <div style="font-size:12px;opacity:.8">Education</div>
+                  <h1>Robots in Education</h1>
+                </div>
+              </div>
+              <p class="lead">Robotics in education helps students learn better by making lessons more interactive and hands-on, while robots assist teachers in explaining concepts, guiding activities, and supporting personalized learning.</p>
+              <ul>
+                <li>Teaching Robots (Nao or Pepper)</li>
+                <li>Simulations to teach control systems</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- slide 3 -->
+        <section class="slide" data-index="4" id="slide-4">
+          <div class="media" style="background-image:url('IMAGE5.jpg')" aria-hidden="true"></div>
+          <div class="overlay">
+            <div class="content">
+              <div class="logo">
+                <div class="badge">A</div>
+                <div>
+                  <div style="font-size:12px;opacity:.8">Automation</div>
+                  <h1>Future Job Trends with Automation</h1>
+                </div>
+              </div>
+
+              <p class="lead">Automation reduces routine tasks but creates new technical roles.</p>
+
+              <ul>
+                <li>Tech & Robot-Related Jobs</li>
+                <li>Creative & Human Skills Jobs</li>
+                <li>Hybrid Jobs (Human + Robot Tag Team)</li>
+                <li>Jobs That Will Grow Because People Don’t Want Them</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- slide 4 -->
+        <section class="slide" data-index="5" id="slide-5">
+          <div class="media" style="background-image:url('IMAGE6.jpg')" aria-hidden="true"></div>
+          <div class="overlay">
+            <div class="content">
+              <div class="logo">
+                <div class="badge">S</div>
+                <div>
+                  <div style="font-size:12px;opacity:.8">Industry 4.0</div>
+                  <h1>Skills Needed in Industry 4.0</h1>
+                </div>
+              </div>
+
+              <p class="lead">Modern workers need digital fluency and problem-solving skills.</p>
+
+              <ul>
+                <li>Digital literacy</li>
+                <li>Data Skills</li>
+                <li>Problem-Solving</li>
+                <li>Adaptability</li>
+                <li>Communication</li>
+                <li>Creativity & Innovation</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+
+      </div>
+
+      <aside class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h3>Presentation Ko</h3>
+            <div style="font-size:12px;opacity:.6">Use ← → keys or the buttons below to navigate.</div>
+          </div>
+          <div class="meta">
+            <div class="controls">
+              <button class="btn" id="prev">◀</button>
+              <button class="btn" id="next">▶</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="notes" id="notes">
+          <strong>Table of Content:</strong>
+          <ul>
+            <li>Slide 1: Introduction.</li>
+            <li>Slide 2: Explain how robotic arms improve efficiency in factories.</li>
+            <li>Slide 3: Mention Da Vinci robot as an example for precision surgery.</li>
+            <li>Slide 4: Showcase examples like Nao and pepper.</li>
+            <li>Slide 5: New job roles in automation era.</li>
+            <li>Slide 6: Skills Needed in Industry 4.0.</li>
+          </ul>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div class="dots" id="dots"></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn" id="autoplay">Play</button>
+            <div style="font-size:12px;opacity:.7">Author ako</div>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // -- Slides data / simple controller --
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const morph = document.getElementById('morph');
+    const morphLayer = document.getElementById('morphLayer');
+    const dotsContainer = document.getElementById('dots');
+    let idx = 0; let auto = false; let timer = null;
+    const morphShapes = ['shape-a','shape-b','shape-c','shape-d'];
+
+    function goTo(n){
+      const prev = idx;
+      idx = (n + slides.length) % slides.length;
+      slides.forEach(s => s.classList.remove('visible'));
+      slides[idx].classList.add('visible');
+      // set morph shape (cycle)
+      const shape = morphShapes[(idx) % morphShapes.length];
+      morph.className = 'morph ' + shape;
+      // animate a second morph bubble for depth
+      morphLayer.style.opacity = 1;
+      // update dots
+      updateDots();
+    }
+
+    function next(){ goTo(idx+1); }
+    function prev(){ goTo(idx-1); }
+
+    // dots
+    slides.forEach((s,i)=>{
+      const d = document.createElement('div'); d.className='dot'; d.title = 'Slide '+(i+1);
+      d.addEventListener('click', ()=>{ goTo(i); stopAuto(); });
+      dotsContainer.appendChild(d);
+    });
+    function updateDots(){ Array.from(dotsContainer.children).forEach((d,i)=> d.classList.toggle('active', i===idx)); }
+
+    document.getElementById('next').addEventListener('click', ()=>{ next(); stopAuto(); });
+    document.getElementById('prev').addEventListener('click', ()=>{ prev(); stopAuto(); });
+
+    // keyboard
+    window.addEventListener('keydown', (e)=>{
+      if(e.key === 'ArrowRight') { next(); stopAuto(); }
+      if(e.key === 'ArrowLeft') { prev(); stopAuto(); }
+      if(e.key.toLowerCase()===' ') { toggleAuto(); }
+    });
+
+    // autoplay
+    function startAuto(){ auto = true; document.getElementById('autoplay').textContent='Pause'; timer = setInterval(()=> next(), 4500); }
+    function stopAuto(){ auto = false; document.getElementById('autoplay').textContent='Play'; clearInterval(timer); }
+    function toggleAuto(){ if(auto) stopAuto(); else startAuto(); }
+    document.getElementById('autoplay').addEventListener('click', toggleAuto);
+
+    // initial
+    goTo(0);
+
+    // allow click on slide to jump
+    slides.forEach((s,i)=> s.addEventListener('click', ()=>{ goTo(i+1); }));
+
+    // small automatic subtle morph pulsing
+    setInterval(()=>{
+      // fade morph in/out subtly to keep motion
+      morph.style.transition = 'clip-path 900ms cubic-bezier(.2,.9,.1,1), opacity 900ms';
+      morph.style.opacity = 0.35 + Math.random() * 0.6;
+      // occasionally jitter to a different shape
+      if(Math.random() > 0.7){ const shape = morphShapes[Math.floor(Math.random()*morphShapes.length)]; morph.className = 'morph ' + shape; }
+    }, 1600);
+
+    // accessibility: allow replacing placeholder images quickly
+    // Replace IMAGE1.jpg..IMAGE4.jpg with real file names or absolute URLs.
+  </script>
+</body>
+</html>
